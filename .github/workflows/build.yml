@@ -1,0 +1,39 @@
+name: Construir APK de Mentor
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: unzip -o mentor-proyecto.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compilar el APK
+        working-directory: mentor
+        run: gradle assembleDebug --no-daemon
+
+      - name: Publicar el APK para descargarlo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp mentor/app/build/outputs/apk/debug/app-debug.apk Mentor.apk
+          gh release delete apk -y --cleanup-tag || true
+          gh release create apk Mentor.apk --title "Mentor" --notes "Descarga Mentor.apk e instálalo en tu Android."
